@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SciIsland · 奇科岛 — Interactive iOS Preview</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --canvas: #F4FAF9;
+      --canvas-soft: #E7F5F2;
+      --card: #FFFFFF;
+      --border: #D4E8E4;
+      --ink: #132A2E;
+      --ink2: #526D73;
+      --teal: #0D9488;
+      --teal-deep: #0F766E;
+      --emerald: #10B981;
+      --emerald-deep: #047857;
+      --amber: #F59E0B;
+      --amber-deep: #B45309;
+      --indigo: #4F46E5;
+      --indigo-deep: #3730A3;
+      --coral: #F43F5E;
+      --coral-deep: #BE123C;
+      --sky: #0EA5E9;
+      --gold: #FBBF24;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #dff5f0 0%, #eef4ff 55%, #fef6e4 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px 10px;
+    }
+    .phone {
+      width: 100%;
+      max-width: 430px;
+      height: min(850px, calc(100vh - 28px));
+      min-height: 640px;
+      background: var(--canvas);
+      border-radius: 36px;
+      border: 4px solid #1e293b;
+      box-shadow: 0 24px 60px rgba(15, 45, 50, 0.22);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .status-bar {
+      background: rgba(255,255,255,0.92);
+      padding: 8px 20px 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      flex-shrink: 0;
+    }
+    .island-notch {
+      width: 96px;
+      height: 20px;
+      background: #0f172a;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+    }
+    .island-dot { width: 7px; height: 7px; border-radius: 50%; background: #14b8a6; }
+    .screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px 20px;
+      scrollbar-width: none;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .tabbar {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 7px 6px 10px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      padding: 3px 0;
+    }
+    .tab-btn.active { color: var(--teal); }
+    .tab-btn span.ico { font-size: 18px; line-height: 1; }
+    .card {
+      background: var(--card);
+      border: 1.4px solid var(--border);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 5px 14px rgba(15, 76, 76, 0.06);
+      margin-bottom: 13px;
+    }
+    .chunky {
+      border: none;
+      border-radius: 16px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      width: 100%;
+      transition: transform 0.08s ease;
+    }
+    .chunky:active { transform: translateY(3px); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .hscroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .hscroll::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1.3px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { color: #fff; border-color: transparent; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mission-node {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: #fff;
+      border: 1.6px solid var(--border);
+      border-radius: 18px;
+      padding: 9px 13px;
+      cursor: pointer;
+      width: 245px;
+      box-shadow: 0 4px 10px rgba(13, 148, 136, 0.12);
+    }
+    .mission-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .modal-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 40;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: var(--canvas);
+      border-radius: 26px;
+      width: 100%;
+      max-height: 92%;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.3);
+    }
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 14px;
+      border: 1.6px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .opt-btn.correct { background: #dcfce7; border-color: #10b981; }
+    .opt-btn.wrong { background: #ffe4e6; border-color: #f43f5e; }
+    .toast {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(19, 42, 46, 0.94);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 15px;
+      border-radius: 999px;
+      display: none;
+      z-index: 60;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show { display: block; }
+    canvas.sim {
+      width: 100%;
+      height: 185px;
+      border-radius: 18px;
+      display: block;
+      background: #0f172a;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--teal); }
+    .owl-float { animation: floaty 2.2s ease-in-out infinite; }
+    @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .bar-wrap { height: 9px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="island-notch"><div class="island-dot"></div></div>
+      <span>5G · 100%</span>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <div id="screen" class="screen"></div>
+
+    <nav class="tabbar" id="tabbar"></nav>
+
+    <div id="modalBg" class="modal-bg">
+      <div id="modalBox" class="modal-box"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Web Audio Synthesizer mirroring SoundManager.swift
+  const Sound = (() => {
+    let ctx = null;
+    const ensure = () => {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    };
+    const tone = (f1, f2, dur, vol = 0.12, delay = 0) => {
+      if (!state.soundOn) return;
+      try {
+        const c = ensure(), now = c.currentTime + delay;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f1, now);
+        osc.frequency.linearRampToValueAtTime(f2, now + dur);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      } catch {}
+    };
+    return {
+      tap: () => tone(520, 700, 0.05, 0.08),
+      bubble: () => tone(340, 860, 0.09, 0.1),
+      correct: () => { tone(523, 659, 0.1, 0.11, 0); tone(784, 988, 0.14, 0.12, 0.065); },
+      wrong: () => tone(300, 190, 0.16, 0.1),
+      victory: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.2, 0.11, i * 0.085)),
+      hoot: () => { tone(620, 540, 0.1, 0.1, 0); tone(740, 620, 0.14, 0.1, 0.12); }
+    };
+  })();
+
+  const GRADES = [
+    { id: 1, en: 'Grade 1', zh: '一年级', isleEn: 'Sprout & Senses Isle', isleZh: '萌芽感官岛', sumEn: 'Living things · Seeds · Push & Pull', sumZh: '生物特征 · 植物发芽 · 推力与拉力', color: '#10B981', soft: '#ECFDF5', icon: '🌱' },
+    { id: 2, en: 'Grade 2', zh: '二年级', isleEn: 'Matter & Magnet Isle', isleZh: '物态磁力岛', sumEn: 'Solids/Liquids/Gas · Magnets · Food Chains', sumZh: '固液气三态 · 磁极相吸 · 食物链', color: '#0EA5E9', soft: '#F0F9FF', icon: '🧲' },
+    { id: 3, en: 'Grade 3', zh: '三年级', isleEn: 'Weather & Force Isle', isleZh: '气象力学岛', sumEn: 'Water Cycle · Friction · Simple Levers', sumZh: '水循环 · 重力与摩擦 · 杠杆机械', color: '#0D9488', soft: '#F0FDFA', icon: '🌦️' },
+    { id: 4, en: 'Grade 4', zh: '四年级', isleEn: 'Energy & Circuit Isle', isleZh: '能量电路岛', sumEn: 'Circuits · Prism Rainbows · Sound Waves', sumZh: '串并联电路 · 折射三棱镜 · 声波振动', color: '#F59E0B', soft: '#FFFBEB', icon: '⚡' },
+    { id: 5, en: 'Grade 5', zh: '五年级', isleEn: 'Eco & Alchemy Isle', isleZh: '生态炼金岛', sumEn: 'Photosynthesis · pH Scale · Earth Layers', sumZh: '光合作用 · 酸碱 pH · 地球圈层', color: '#EC4899', soft: '#FDF2F8', icon: '🧪' },
+    { id: 6, en: 'Grade 6', zh: '六年级', isleEn: 'Cosmos & Future Isle', isleZh: '星际工程岛', sumEn: 'Solar System · Moon Phases · Clean Energy', sumZh: '太阳系轨道 · 月相变化 · 清洁能源', color: '#4F46E5', soft: '#EEF2FF', icon: '🪐' }
+  ];
+
+  const QUESTIONS = [
+    { id:'g1_1', g:1, d:'biology', en:'Which part of a plant absorbs water from the soil?', zh:'植物的哪一个部位负责从土壤里吸收水分？', opts:[['Roots','根'],['Petals','花瓣'],['Seeds','种子'],['Thorns','刺']], ans:0, expEn:'Roots anchor plants and soak up water & minerals like tiny straws.', expZh:'植物的根像无数细小的吸管一样从土壤里吸收水分和矿物质。', ico:'🌱💧' },
+    { id:'g1_2', g:1, d:'physics', en:'When you kick a soccer ball forward, what force do you use?', zh:'当你把足球向前踢出去时，你施加了什么力？', opts:[['A push','推力'],['A pull','拉力'],['Magnetism','磁力'],['Evaporation','蒸发']], ans:0, expEn:'A push moves an object away from you; a pull brings it closer.', expZh:'使物体远离自己的力叫推力，使物体靠近自己的力叫拉力。', ico:'⚽💨' },
+    { id:'g2_1', g:2, d:'chemistry', en:'Which state of matter keeps its own fixed shape without a container?', zh:'哪一种物态不需要容器也能保持固定的形状？', opts:[['Solid','固体'],['Liquid','液体'],['Gas','气体'],['Steam','水蒸气']], ans:0, expEn:'Particles in a solid are tightly locked together.', expZh:'固体内部微粒排列紧密且位置固定，因此有固定形状。', ico:'🧊' },
+    { id:'g2_2', g:2, d:'physics', en:'What happens when two North (N) magnet poles come close?', zh:'把两块磁铁的北极（N 极）互相靠近时会发生什么？', opts:[['They repel apart','同极相斥（互相推开）'],['They snap together','紧紧吸在一起'],['They melt','融化成水'],['Nothing','没有变化']], ans:0, expEn:'Like poles repel, opposite poles attract!', expZh:'同极相斥，异极相吸！', ico:'🧲⚡' },
+    { id:'g3_1', g:3, d:'earthSpace', en:'How do fluffy clouds form high in the cool sky?', zh:'高空中蓬松的白云是如何形成的？', opts:[['Water vapor cools & condenses','水蒸气遇冷凝结成小水滴或冰晶'],['Cotton drops from planes','飞机撒下的棉花'],['Ocean smoke rises','海水冒烟'],['Stars shrink','星星变小']], ans:0, expEn:'Condensation turns cooling water vapor into billions of microscopic cloud droplets.', expZh:'水蒸气升到寒冷高空遇冷凝结成亿万颗微小液滴或冰晶，聚集成云。', ico:'☁️💧' },
+    { id:'g3_2', g:3, d:'physics', en:'On a seesaw, 2 kg sits at 3 m. Where must 3 kg sit on the other side to balance?', zh:'翘翘板左 3 米处放 2kg，右边放 3kg 应放在距支点几米处才能平衡？', opts:[['2 meters','2 米'],['3 meters','3 米'],['5 meters','5 米'],['1 meter','1 米']], ans:0, expEn:'Torque = Weight × Distance: 2×3 = 6 = 3×2!', expZh:'力矩平衡：2×3 = 6，所以右边 3×2 = 6 完美平衡！', ico:'⚖️' },
+    { id:'g4_1', g:4, d:'physics', en:'What happens when white sunlight passes through a glass triangular prism?', zh:'当一束白色太阳光穿过玻璃三棱镜时，会发生什么现象？', opts:[['Disperses into a rainbow','折射色散成七彩彩虹光谱'],['Turns completely black','变成纯黑色'],['Freezes the glass','让玻璃结冰'],['Becomes sound','变成声音']], ans:0, expEn:'Different light colors bend slightly differently in glass, revealing ROYGBIV!', expZh:'不同色光在玻璃中折射角度不同，白光被分解为七色彩虹。', ico:'🌈🔺' },
+    { id:'g4_2', g:4, d:'physics', en:'Why can astronauts in space NOT hear each other without radios?', zh:'为什么宇航员在太空真空中不靠无线电就听不到彼此说话？', opts:[['Sound needs air or a medium','声音传播需要空气等介质，真空不能传声'],['Space is too bright','太空太亮了'],['Stars absorb words','星星吸收声音'],['Gravity stops sound','重力挡住声音']], ans:0, expEn:'Sound waves are vibrations that require matter; radio waves travel through vacuum!', expZh:'声波是机械波必须靠介质传播，而无线电波属于电磁波可在真空传播。', ico:'🧑‍🚀🔊' },
+    { id:'g5_1', g:5, d:'biology', en:'During photosynthesis, plants release which life-giving gas?', zh:'植物进行光合作用时，会释放出哪种生命必需的气体？', opts:[['Oxygen (O₂)','氧气（O₂）'],['Helium','氦气'],['Neon','氖气'],['Smoke','黑烟']], ans:0, expEn:'Green leaves turn sunlight, water, and CO₂ into sugar and Oxygen (O₂).', expZh:'绿叶利用光能将二氧化碳和水转化为养分并释放氧气。', ico:'🌿☀️' },
+    { id:'g5_2', g:5, d:'chemistry', en:'On the 0–14 pH scale, what is the pH value of pure neutral water?', zh:'在 0–14 的 pH 酸碱度标尺上，纯净中性水的 pH 值是多少？', opts:[['7','7'],['1','1'],['14','14'],['0','0']], ans:0, expEn:'Below 7 is acidic, 7 is neutral, and above 7 is alkaline.', expZh:'pH < 7 为酸性，pH = 7 为中性，pH > 7 为碱性。', ico:'🧪💧' },
+    { id:'g6_1', g:6, d:'earthSpace', en:'Why does Earth experience Spring, Summer, Autumn, and Winter?', zh:'地球为什么会产生春夏秋冬四季更替？', opts:[['Earth’s 23.5° axial tilt orbiting the Sun','地球地轴倾斜约 23.5° 并绕太阳公转'],['The Sun turns off','太阳冬天会关灯'],['Moon blocks warmth','月亮挡住阳光'],['Earth stops spinning','地球停止自转']], ans:0, expEn:'Earth’s 23.5° tilt shifts the angle and hours of sunlight each season.', expZh:'地球公转时地轴倾斜约 23.5°，使太阳直射点南北移动形成四季。', ico:'🌍☀️' },
+    { id:'g6_2', g:6, d:'physics', en:'Why do bridge engineers rely on triangular steel trusses?', zh:'为什么桥梁工程师特别喜欢使用“三角形”钢铁桁架结构？', opts:[['Triangles cannot deform without changing side lengths','三角形具有最强几何稳定性，不易变形'],['Triangles weigh zero','三角形没有重量'],['Triangles attract magnets','能吸引磁铁'],['Triangles melt slower','融化更慢']], ans:0, expEn:'Triangles distribute tension & compression evenly without wobbling.', expZh:'三角形三边确定后形状唯一锁死，受力均匀且极度稳固。', ico:'🌉📐' }
+  ];
+
+  const MATERIALS = [
+    { id:'copper', en:'Copper Wire', zh:'铜导线', cond:1.0, color:'#D97706' },
+    { id:'iron', en:'Iron Nail', zh:'铁钉', cond:0.86, color:'#64748B' },
+    { id:'graphite', en:'Graphite', zh:'铅笔芯', cond:0.6, color:'#334155' },
+    { id:'saltwater', en:'Saltwater', zh:'浓盐水', cond:0.46, color:'#0284C7' },
+    { id:'rubber', en:'Rubber', zh:'橡皮擦', cond:0.0, color:'#F43F5E' },
+    { id:'wood', en:'Dry Wood', zh:'干木棒', cond:0.0, color:'#92400E' }
+  ];
+
+  const PH_LIQUIDS = [
+    { id:'lemon', en:'Lemon', zh:'柠檬汁', ph:2.2, color:'#EF4444', noteEn:'Strong citric acid turns indicator bright red.', noteZh:'富含柠檬酸，呈强酸性，指示剂变鲜红。' },
+    { id:'vinegar', en:'Vinegar', zh:'食醋', ph:3.1, color:'#F97316', noteEn:'Acetic acid fizzes vigorously with baking soda!', noteZh:'含醋酸，遇小苏打会产生大量二氧化碳气泡！' },
+    { id:'milk', en:'Milk', zh:'鲜牛奶', ph:6.5, color:'#84CC16', noteEn:'Very slightly acidic — nearly neutral.', noteZh:'极弱酸性，非常接近中性。' },
+    { id:'water', en:'Pure Water', zh:'纯净水', ph:7.0, color:'#10B981', noteEn:'Perfectly neutral (pH 7).', noteZh:'标准中性（pH 7），指示剂呈翠绿色。' },
+    { id:'soda', en:'Baking Soda', zh:'小苏打', ph:8.6, color:'#0EA5E9', noteEn:'Mild alkaline base used to neutralize acids.', noteZh:'弱碱性溶液，可中和酸性物质。' },
+    { id:'soap', en:'Soap Water', zh:'肥皂水', ph:10.2, color:'#6366F1', noteEn:'Slippery alkaline solution turns violet-indigo.', noteZh:'较强碱性，摸起来滑滑的，指示剂呈靛紫色。' }
+  ];
+
+  const PLANETS = [
+    { id:'mercury', en:'Mercury', zh:'水星', r:0.20, s:4.5, spd:2.3, col:'#94A3B8', infoEn:'0.39 AU · 0.38g · Closest planet, 88-day year.', infoZh:'0.39 AU · 0.38g · 离太阳最近，一年仅 88 天。' },
+    { id:'venus', en:'Venus', zh:'金星', r:0.29, s:6, spd:1.7, col:'#F59E0B', infoEn:'0.72 AU · 0.90g · Hottest planet, spins backward!', infoZh:'0.72 AU · 0.90g · 温室效应最强最炙热，逆向自转！' },
+    { id:'earth', en:'Earth', zh:'地球', r:0.39, s:6.5, spd:1.35, col:'#0EA5E9', infoEn:'1.00 AU · 1.00g · Abundant liquid oceans & life.', infoZh:'1.00 AU · 1.00g · 位于宜居带，拥有海洋与磁场。' },
+    { id:'mars', en:'Mars', zh:'火星', r:0.49, s:5.2, spd:1.05, col:'#EF4444', infoEn:'1.52 AU · 0.38g · Red iron-oxide dust & Olympus Mons.', infoZh:'1.52 AU · 0.38g · 富含氧化铁呈铁锈红，有最高火山。' },
+    { id:'jupiter', en:'Jupiter', zh:'木星', r:0.64, s:10, spd:0.72, col:'#D97706', infoEn:'5.20 AU · 2.53g · Largest gas giant & Great Red Spot!', infoZh:'5.20 AU · 2.53g · 最大气态巨行星，大红斑比地球还大！' },
+    { id:'saturn', en:'Saturn', zh:'土星', r:0.77, s:8.5, spd:0.54, col:'#EAB308', rings:true, infoEn:'9.58 AU · 1.07g · Ice rings & density lower than water!', infoZh:'9.58 AU · 1.07g · 璀璨冰环，平均密度比水还小！' },
+    { id:'uranus', en:'Uranus', zh:'天王星', r:0.88, s:7, spd:0.38, col:'#22D3EE', infoEn:'19.2 AU · 0.89g · Tilted 98°, rolls on its side!', infoZh:'19.2 AU · 0.89g · 倾斜 98°，几乎躺着公转！' },
+    { id:'neptune', en:'Neptune', zh:'海王星', r:0.96, s:7, spd:0.28, col:'#3B82F6', infoEn:'30.1 AU · 1.14g · Supersonic 2,000 km/h winds.', infoZh:'30.1 AU · 1.14g · 时速 2000 公里的太阳系最强风暴。' }
+  ];
+
+  const ACCESSORIES = [
+    { id:'goggles', en:'Brass Goggles', zh:'黄铜护目镜', icon:'🥽', cost:0 },
+    { id:'telescope', en:'Telescope', zh:'星空望远镜', icon:'🔭', cost:35 },
+    { id:'cape', en:'Botanist Cape', zh:'翡翠披风', icon:'🌿', cost:55 },
+    { id:'crown', en:'Spark Crown', zh:'闪电科学冠', icon:'⚡', cost:80 },
+    { id:'coat', en:'Lab Coat', zh:'星辰实验袍', icon:'🥼', cost:110 },
+    { id:'halo', en:'Atom Halo', zh:'原子光环', icon:'⚛️', cost:150 }
+  ];
+
+  const state = {
+    lang: 'zh',
+    tab: 'map',
+    grade: 1,
+    lab: 'circuit',
+    soundOn: true,
+    streak: 1,
+    hearts: 5,
+    coins: 55,
+    berries: 3,
+    owlXP: 24,
+    completedMissions: {},
+    completedLabs: new Set(),
+    domainCorrect: { physics: 3, chemistry: 2, biology: 3, earthSpace: 2 },
+    sprintBest: 0,
+    ownedAcc: new Set(['goggles']),
+    equippedAcc: new Set(['goggles']),
+    // Lab simulator states
+    batteries: 2,
+    switchOn: true,
+    material: 'copper',
+    matterMode: 'states',
+    tempC: 24,
+    phId: 'water',
+    leverL: [4, 3],
+    leverR: [3, 2],
+    cosmosMode: 'solar',
+    planetId: 'earth',
+    moonDeg: 180,
+    opticsMode: 'prism',
+    prismDeg: 36,
+    rgb: { r: true, g: true, b: true }
+  };
+
+  let rafId = null;
+  const t = (en, zh) => state.lang === 'zh' ? zh : en;
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._tm);
+    el._tm = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function owlSVG(size = 86) {
+    const hasGoggles = state.equippedAcc.has('goggles');
+    const hasCrown = state.equippedAcc.has('crown');
+    const hasHalo = state.equippedAcc.has('halo');
+    const hasCape = state.equippedAcc.has('cape');
+    return `
+      <svg class="owl-float" width="${size}" height="${size}" viewBox="0 0 120 120">
+        ${hasHalo ? `<ellipse cx="60" cy="24" rx="40" ry="12" fill="none" stroke="#FBBF24" stroke-width="2.5" transform="rotate(-14 60 24)"/><ellipse cx="60" cy="24" rx="40" ry="12" fill="none" stroke="#0D9488" stroke-width="2" transform="rotate(14 60 24)"/>` : ''}
+        ${hasCape ? `<ellipse cx="60" cy="84" rx="44" ry="26" fill="#10B981"/>` : ''}
+        <polygon points="28,34 38,16 48,30" fill="#8F6346"/>
+        <polygon points="92,34 82,16 72,30" fill="#8F6346"/>
+        <rect x="24" y="24" width="72" height="78" rx="34" fill="#9B6E4E"/>
+        <ellipse cx="60" cy="74" rx="24" ry="21" fill="#F6E8D5"/>
+        <circle cx="46" cy="52" r="12" fill="#fff"/><circle cx="74" cy="52" r="12" fill="#fff"/>
+        <circle cx="46" cy="52" r="6" fill="#132A2E"/><circle cx="74" cy="52" r="6" fill="#132A2E"/>
+        <circle cx="44" cy="50" r="2.2" fill="#fff"/><circle cx="72" cy="50" r="2.2" fill="#fff"/>
+        ${hasGoggles ? `<circle cx="46" cy="52" r="13" fill="rgba(56,189,248,0.16)" stroke="#F59E0B" stroke-width="3.5"/><circle cx="74" cy="52" r="13" fill="rgba(56,189,248,0.16)" stroke="#F59E0B" stroke-width="3.5"/><rect x="58" y="50" width="4" height="3.5" fill="#B45309"/>` : ''}
+        <polygon points="60,57 66,64 60,70 54,64" fill="#F59E0B"/>
+        <path d="M56 75 L64 75 L64 81 L71 95 L49 95 L56 81 Z" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.6"/>
+        <path d="M52 88 L68 88 L70 94 L50 94 Z" fill="#0D9488"/>
+        ${hasCrown ? `<text x="60" y="18" text-anchor="middle" font-size="16">⚡</text>` : ''}
+      </svg>`;
+  }
+
+  function renderTabs() {
+    const items = [
+      ['map', '🗺️', t('Island', '科学岛')],
+      ['labs', '🧪', t('Labs', '实验室')],
+      ['arena', '⚡', t('Arena', '擂台')],
+      ['buddy', '🦉', t('Nova', '奇奇')],
+      ['profile', '📊', t('Profile', '档案')]
+    ];
+    document.getElementById('tabbar').innerHTML = items.map(([id, ico, lbl]) => `
+      <button class="tab-btn ${state.tab === id ? 'active' : ''}" data-tab="${id}">
+        <span class="ico">${ico}</span><span>${lbl}</span>
+      </button>
+    `).join('');
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.onclick = () => {
+        Sound.tap();
+        state.tab = btn.dataset.tab;
+        render();
+      };
+    });
+  }
+
+  function renderMap() {
+    const g = GRADES.find(x => x.id === state.grade);
+    const qs = QUESTIONS.filter(x => x.g === state.grade);
+    const units = [
+      { idx: 0, titleEn: 'Concept Spark', titleZh: '概念启蒙探索', ico: '🔍', roleEn: 'Explore', roleZh: '探索', offset: -26 },
+      { idx: 1, titleEn: 'Lab Observation', titleZh: '实验观察闯关', ico: '🧪', roleEn: 'Lab Trial', roleZh: '实验', offset: 26 },
+      { idx: 2, titleEn: 'Island Boss Trial', titleZh: '岛屿终极试炼', ico: '👑', roleEn: 'Boss Quiz', roleZh: '试炼', offset: 0 }
+    ];
+    return `
+      <div class="row" style="margin-bottom:10px;">
+        <div style="font-size:18px;font-weight:900;color:var(--ink);">⚛️ ${t('SciIsland', '奇科岛')}</div>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <span class="pill">🔥 ${state.streak}</span>
+          <span class="pill">❤️ ${state.hearts}</span>
+          <span class="pill">⭐ ${state.coins}</span>
+          <button id="langBtn" class="chip active" style="background:var(--teal);padding:5px 9px;">${state.lang === 'zh' ? 'EN/中' : '中/EN'}</button>
+        </div>
+      </div>
+
+      <div class="hscroll" style="margin-bottom:10px;">
+        ${GRADES.map(item => `
+          <button class="chip ${item.id === state.grade ? 'active' : ''}" data-grade="${item.id}" style="${item.id === state.grade ? `background:${item.color};` : ''}">
+            ${item.icon} ${t(item.en, item.zh)}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="card" style="background:${g.soft};display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <span class="tag" style="background:${g.color}22;color:${g.color};">${t(g.en, g.zh)} · NGSS & 新课标</span>
+          <div style="font-size:19px;font-weight:900;margin:5px 0 3px;">${t(g.isleEn, g.isleZh)}</div>
+          <div style="font-size:12px;color:var(--ink2);font-weight:600;">${t(g.sumEn, g.sumZh)}</div>
+        </div>
+        ${owlSVG(78)}
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:12px;">
+          <div style="font-size:15px;font-weight:900;">${g.icon} ${t(g.isleEn + ' Trail', g.isleZh + '闯关路径')}</div>
+          <span class="tag" style="background:${g.color}1F;color:${g.color};">${qs.length} ${t('Core Topics', '核心考点')}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:4px 0;">
+          ${units.map(u => {
+            const mId = `g${state.grade}_m${u.idx}`;
+            const stars = state.completedMissions[mId] || 0;
+            return `
+              <button class="mission-node" data-mission="${mId}" style="transform:translateX(${u.offset}px);border-color:${stars ? g.color : 'var(--border)'};">
+                <div class="mission-circle" style="background:${stars ? g.color : 'var(--teal)'};">${u.ico}</div>
+                <div style="text-align:left;">
+                  <div style="font-size:11px;font-weight:800;color:${g.color};">${t(u.roleEn, u.roleZh)}</div>
+                  <div style="font-size:14px;font-weight:900;color:var(--ink);">${t(u.titleEn, u.titleZh)}</div>
+                  <div style="font-size:12px;color:#FBBF24;">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+                </div>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLabs() {
+    const labs = [
+      ['circuit', '⚡', t('Circuit', '电路')],
+      ['matter', '🧪', t('Matter & pH', '物态酸碱')],
+      ['lever', '⚖️', t('Lever', '杠杆')],
+      ['cosmos', '🪐', t('Cosmos', '星空月相')],
+      ['optics', '🌈', t('Optics', '三棱镜')]
+    ];
+    let body = '';
+    if (state.lab === 'circuit') {
+      const mat = MATERIALS.find(m => m.id === state.material);
+      const v = state.batteries * 1.5;
+      const flowing = state.switchOn && mat.cond > 0;
+      const amps = flowing ? ((v / 3) * mat.cond * 0.6).toFixed(2) : '0.00';
+      const goalOk = state.switchOn && state.batteries === 2 && mat.cond >= 0.85;
+      body = `
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <span class="tag" style="background:#fef3c7;color:#b45309;">${t('Lab #1 · Electricity', '实验 1 · 电学电路')}</span>
+            <span style="font-family:monospace;font-weight:900;font-size:13px;color:${flowing ? 'var(--teal)' : 'var(--ink2)'};">${flowing ? v.toFixed(1) : '0.0'}V · ${amps}A</span>
+          </div>
+          <canvas id="simCanvas" class="sim" width="370" height="185"></canvas>
+          <div style="background:var(--canvas-soft);border-radius:12px;padding:9px 11px;font-size:12px;font-weight:700;margin:10px 0;">
+            ${!state.switchOn ? t('Switch is OFF — flip ON to close the loop!', '开关已断开，请闭合开关形成完整回路！') : (mat.cond === 0 ? t(`${mat.en} is an insulator — blocks electricity!`, `「${mat.zh}」是绝缘体，电流无法通过！`) : t(`${mat.en} conducts smoothly at ${v.toFixed(1)}V!`, `「${mat.zh}」成功导电！电压 ${v.toFixed(1)}V 点亮灯泡！`))}
+          </div>
+          <div class="grid2" style="margin-bottom:10px;">
+            <button id="batBtn" class="chunky" style="background:var(--emerald);box-shadow:0 4px 0 var(--emerald-deep);font-size:12px;">🔋 ${state.batteries === 2 ? t('2 Batteries (3.0V)', '2 节电池 (3.0V)') : t('1 Battery (1.5V)', '1 节电池 (1.5V)')}</button>
+            <button id="swBtn" class="chunky" style="background:${state.switchOn ? 'var(--teal)' : 'var(--coral)'};box-shadow:0 4px 0 ${state.switchOn ? 'var(--teal-deep)' : 'var(--coral-deep)'};font-size:12px;">🔌 ${state.switchOn ? t('Switch: ON', '开关：闭合') : t('Switch: OFF', '开关：断开')}</button>
+          </div>
+          <div class="grid3" style="margin-bottom:12px;">
+            ${MATERIALS.map(m => `<button class="chip ${m.id === state.material ? 'active' : ''}" data-mat="${m.id}" style="text-align:center;${m.id === state.material ? `background:${m.color};` : ''}">${t(m.en, m.zh)}</button>`).join('')}
+          </div>
+          <button id="claimLab" class="chunky" style="background:${goalOk ? 'var(--emerald)' : 'var(--amber)'};box-shadow:0 4px 0 ${goalOk ? 'var(--emerald-deep)' : 'var(--amber-deep)'};">
+            ${goalOk ? t('Claim Circuit Discovery (+25 ⭐)', '记录实验成果（领 +25 星币）') : t('Goal: 3.0V + ON + Metal Conductor', '目标：3.0V + 闭合 + 金属良导体')}
+          </button>
+        </div>`;
+    } else if (state.lab === 'matter') {
+      const phObj = PH_LIQUIDS.find(x => x.id === state.phId);
+      const stateName = state.tempC <= 0 ? t('SOLID · Ice Crystal', '固态 · 冰晶格') : (state.tempC < 100 ? t('LIQUID · Water', '液态 · 流动水') : t('GAS · Steam', '气态 · 水蒸气'));
+      body = `
+        <div class="card">
+          <div class="grid2" style="margin-bottom:10px;">
+            <button class="chip ${state.matterMode === 'states' ? 'active' : ''}" id="mStates" style="${state.matterMode === 'states' ? 'background:var(--teal);' : ''}">❄️ ${t('H₂O States', '水分子三态')}</button>
+            <button class="chip ${state.matterMode === 'ph' ? 'active' : ''}" id="mPh" style="${state.matterMode === 'ph' ? 'background:var(--teal);' : ''}">🧪 ${t('pH Beaker', '酸碱烧杯')}</button>
+          </div>
+          ${state.matterMode === 'states' ? `
+            <div class="row" style="margin-bottom:6px;">
+              <span class="tag" style="background:#ccfbf1;color:#0f766e;">${stateName}</span>
+              <span style="font-family:monospace;font-size:18px;font-weight:900;color:var(--teal);">${state.tempC}°C</span>
+            </div>
+            <canvas id="simCanvas" class="sim" width="370" height="175" style="background:#f0fdfa;border:1.5px solid #99f6e4;"></canvas>
+            <input type="range" id="tempSlider" min="-40" max="150" value="${state.tempC}" style="margin:10px 0 4px;"/>
+            <div class="row" style="font-size:11px;color:var(--ink2);font-weight:700;margin-bottom:10px;"><span>-40°C</span><span>0°C 冰点</span><span>100°C 沸点</span><span>150°C</span></div>
+            <button id="claimLab" class="chunky" style="background:${state.tempC >= 105 ? 'var(--emerald)' : 'var(--teal)'};box-shadow:0 4px 0 var(--teal-deep);">
+              ${state.tempC >= 105 ? t('Record Boiling Steam (+25 ⭐)', '记录沸腾汽化（+25 星币）') : t('Heat past 105°C to Boil!', '加热到 105°C 以上观察水沸腾')}
+            </button>
+          ` : `
+            <div class="row" style="margin-bottom:8px;">
+              <div style="font-size:17px;font-weight:900;">${t(phObj.en, phObj.zh)}</div>
+              <div style="font-family:monospace;font-size:20px;font-weight:900;color:${phObj.color};">pH ${phObj.ph.toFixed(1)}</div>
+            </div>
+            <canvas id="simCanvas" class="sim" width="370" height="155" style="background:${phObj.color}18;"></canvas>
+            <div style="font-size:12px;font-weight:700;color:var(--ink2);margin:9px 0;">${t(phObj.noteEn, phObj.noteZh)}</div>
+            <div class="grid3" style="margin-bottom:11px;">
+              ${PH_LIQUIDS.map(p => `<button class="chip ${p.id === state.phId ? 'active' : ''}" data-ph="${p.id}" style="text-align:center;${p.id === state.phId ? `background:${p.color};` : ''}">${t(p.en, p.zh)}</button>`).join('')}
+            </div>
+            <button id="claimLab" class="chunky" style="background:var(--emerald);box-shadow:0 4px 0 var(--emerald-deep);">${t('Save pH Report (+25 ⭐)', '提交酸碱实验报告（+25 星币）')}</button>
+          `}
+        </div>`;
+    } else if (state.lab === 'lever') {
+      const [lm, ld] = state.leverL, [rm, rd] = state.leverR;
+      const lt = lm * ld, rt = rm * rd, bal = lt === rt;
+      body = `
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <span class="tag" style="background:#d1fae5;color:#047857;">${t('Lab #3 · Torque τ = F × d', '实验 3 · 杠杆力矩平衡')}</span>
+            <span style="font-family:monospace;font-weight:900;color:${bal ? 'var(--emerald)' : 'var(--coral)'};">${lm}×${ld}=${lt} ${bal ? '=' : (lt > rt ? '>' : '<')} ${rm}×${rd}=${rt}</span>
+          </div>
+          <canvas id="simCanvas" class="sim" width="370" height="165" style="background:#f8fafc;border:1.5px solid var(--border);"></canvas>
+          <div style="display:flex;flex-direction:column;gap:8px;margin:10px 0;">
+            <div class="row" style="background:var(--canvas);padding:8px 11px;border-radius:12px;">
+              <span style="font-size:13px;font-weight:800;">${t('Right Mass', '右侧砝码')}</span>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="chip" id="rmMinus">－</button>
+                <b style="font-family:monospace;">${rm} kg</b>
+                <button class="chip" id="rmPlus">＋</button>
+              </div>
+            </div>
+            <div class="row" style="background:var(--canvas);padding:8px 11px;border-radius:12px;">
+              <span style="font-size:13px;font-weight:800;">${t('Right Distance', '右侧力臂')}</span>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="chip" id="rdMinus">－</button>
+                <b style="font-family:monospace;">${rd} m</b>
+                <button class="chip" id="rdPlus">＋</button>
+              </div>
+            </div>
+          </div>
+          <button id="claimLab" class="chunky" style="background:${bal ? 'var(--emerald)' : 'var(--indigo)'};box-shadow:0 4px 0 ${bal ? 'var(--emerald-deep)' : 'var(--indigo-deep)'};">
+            ${bal ? t('Balanced! Claim +25 ⭐', '完美平衡！领 +25 星币') : t(`Match Target Torque: ${lt}`, `目标力矩：让右侧等于 ${lt}`)}
+          </button>
+        </div>`;
+    } else if (state.lab === 'cosmos') {
+      const p = PLANETS.find(x => x.id === state.planetId);
+      const litPct = Math.round(((1 - Math.cos(state.moonDeg * Math.PI / 180)) / 2) * 100);
+      body = `
+        <div class="card">
+          <div class="grid2" style="margin-bottom:10px;">
+            <button class="chip ${state.cosmosMode === 'solar' ? 'active' : ''}" id="cSolar" style="${state.cosmosMode === 'solar' ? 'background:var(--indigo);' : ''}">🪐 ${t('Solar System', '太阳系轨道')}</button>
+            <button class="chip ${state.cosmosMode === 'moon' ? 'active' : ''}" id="cMoon" style="${state.cosmosMode === 'moon' ? 'background:var(--indigo);' : ''}">🌕 ${t('360° Moon Phase', '360° 月相仪')}</button>
+          </div>
+          <canvas id="simCanvas" class="sim" width="370" height="195" style="background:#0B1026;"></canvas>
+          ${state.cosmosMode === 'solar' ? `
+            <div class="hscroll" style="margin:10px 0 8px;">
+              ${PLANETS.map(pl => `<button class="chip ${pl.id === state.planetId ? 'active' : ''}" data-planet="${pl.id}" style="${pl.id === state.planetId ? 'background:var(--indigo);' : ''}">${t(pl.en, pl.zh)}</button>`).join('')}
+            </div>
+            <div style="background:var(--canvas-soft);border-radius:13px;padding:10px;font-size:12px;font-weight:700;margin-bottom:10px;">
+              <b>${t(p.en, p.zh)}</b> — ${t(p.infoEn, p.infoZh)}
+            </div>
+          ` : `
+            <div class="row" style="margin:10px 0 4px;font-size:13px;font-weight:800;">
+              <span>${t('Lunar Orbit Angle', '月球公转角度')}: ${state.moonDeg}°</span>
+              <span style="color:var(--indigo);">${litPct}% ${t('Lit', '亮面')}</span>
+            </div>
+            <input type="range" id="moonSlider" min="0" max="360" step="5" value="${state.moonDeg}" style="margin-bottom:10px;"/>
+          `}
+          <button id="claimLab" class="chunky" style="background:var(--indigo);box-shadow:0 4px 0 var(--indigo-deep);">${t('Log Astronomy Discovery (+25 ⭐)', '记录天文观测成果（+25 星币）')}</button>
+        </div>`;
+    } else {
+      body = `
+        <div class="card">
+          <div class="grid2" style="margin-bottom:10px;">
+            <button class="chip ${state.opticsMode === 'prism' ? 'active' : ''}" id="oPrism" style="${state.opticsMode === 'prism' ? 'background:#EC4899;' : ''}">🔺 ${t('Glass Prism', '三棱镜色散')}</button>
+            <button class="chip ${state.opticsMode === 'rgb' ? 'active' : ''}" id="oRgb" style="${state.opticsMode === 'rgb' ? 'background:#EC4899;' : ''}">🔴🟢🔵 ${t('RGB Mixing', '光三原色')}</button>
+          </div>
+          <canvas id="simCanvas" class="sim" width="370" height="185" style="background:#0f172a;"></canvas>
+          ${state.opticsMode === 'prism' ? `
+            <div class="row" style="margin:9px 0 4px;font-size:13px;font-weight:800;">
+              <span>${t('Incident Angle', '入射光角度')}</span><span style="color:#EC4899;">${state.prismDeg}°</span>
+            </div>
+            <input type="range" id="prismSlider" min="15" max="65" value="${state.prismDeg}" style="margin-bottom:10px;"/>
+          ` : `
+            <div class="grid3" style="margin:10px 0;">
+              <button class="chip ${state.rgb.r ? 'active' : ''}" id="rgbR" style="text-align:center;${state.rgb.r ? 'background:#EF4444;' : ''}">R · ${state.rgb.r ? 'ON' : 'OFF'}</button>
+              <button class="chip ${state.rgb.g ? 'active' : ''}" id="rgbG" style="text-align:center;${state.rgb.g ? 'background:#22C55E;' : ''}">G · ${state.rgb.g ? 'ON' : 'OFF'}</button>
+              <button class="chip ${state.rgb.b ? 'active' : ''}" id="rgbB" style="text-align:center;${state.rgb.b ? 'background:#3B82F6;' : ''}">B · ${state.rgb.b ? 'ON' : 'OFF'}</button>
+            </div>
+          `}
+          <button id="claimLab" class="chunky" style="background:#EC4899;box-shadow:0 4px 0 #BE123C;">${t('Capture Optics Discovery (+25 ⭐)', '捕获光学实验发现（+25 星币）')}</button>
+        </div>`;
+    }
+
+    return `
+      <div class="row" style="margin-bottom:10px;">
+        <div>
+          <div style="font-size:20px;font-weight:900;">${t('Virtual Science Labs', '互动虚拟实验室')}</div>
+          <div style="font-size:12px;color:var(--ink2);font-weight:600;">${t('5 real-time physics, chemistry & space sandboxes', '5 座纯矢量实时物理/化学/天文实验台')}</div>
+        </div>
+        <span class="tag" style="background:#ccfbf1;color:#0f766e;">${state.completedLabs.size}/5</span>
+      </div>
+      <div class="hscroll" style="margin-bottom:10px;">
+        ${labs.map(([id, ico, lbl]) => `
+          <button class="chip ${state.lab === id ? 'active' : ''}" data-lab="${id}" style="${state.lab === id ? 'background:var(--teal);' : ''}">
+            ${ico} ${lbl} ${state.completedLabs.has(id) ? '✓' : ''}
+          </button>`).join('')}
+      </div>
+      ${body}
+    `;
+  }
+
+  function renderArena() {
+    const q = QUESTIONS[6];
+    return `
+      <div style="margin-bottom:12px;">
+        <div style="font-size:20px;font-weight:900;">⚡ ${t('Science Arena', '科学闪电擂台')}</div>
+        <div style="font-size:12px;color:var(--ink2);font-weight:600;">${t('Daily Wonder & 60-Second Science Lightning Sprint', '每日科学奇观与 60 秒极速知识冲刺')}</div>
+      </div>
+      <div class="card">
+        <span class="tag" style="background:#eef2ff;color:#4f46e5;">✨ ${t('Daily Science Wonder', '今日科学奇观')}</span>
+        <div style="font-size:17px;font-weight:900;margin:7px 0 5px;">${t('Why Does Rain Paint a Rainbow?', '雨后为什么会出现七色彩虹？')}</div>
+        <div style="font-size:12px;color:var(--ink2);font-weight:600;margin-bottom:10px;">${t('Millions of suspended raindrops act like tiny glass prisms, refracting white sunlight into seven vivid colors!', '空中悬浮的亿万颗小雨滴像无数微型三棱镜，把白光折射并色散成七色彩虹！')}</div>
+        <button id="tryWonderBtn" class="chunky" style="background:var(--indigo);box-shadow:0 4px 0 var(--indigo-deep);">${t('Answer Daily Wonder (+20 ⭐)', '挑战今日奇观题（+20 星币）')}</button>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <div>
+            <div style="font-size:17px;font-weight:900;">🔥 ${t('60-Second Science Sprint', '60 秒科学闪电冲刺')}</div>
+            <div style="font-size:12px;color:var(--amber-deep);font-weight:700;">${t(`Best Score: ${state.sprintBest} right`, `历史最高纪录：答对 ${state.sprintBest} 题`)}</div>
+          </div>
+          <span style="font-size:32px;">⏱️</span>
+        </div>
+        <button id="startSprintBtn" class="chunky" style="background:var(--amber);box-shadow:0 4px 0 var(--amber-deep);">${t('Start 60s Sprint', '开始 60 秒闪电冲刺')}</button>
+      </div>
+    `;
+  }
+
+  function renderBuddy() {
+    const stageIdx = state.owlXP < 60 ? 0 : (state.owlXP < 150 ? 1 : (state.owlXP < 300 ? 2 : 3));
+    const stageNames = [
+      [t('Curious Hatchling', '好奇雏枭'), 60],
+      [t('Lab Apprentice', '实验小学徒'), 150],
+      [t('Field Naturalist', '野外博物家'), 300],
+      [t('Galactic Polymath', '银河科学王'), 500]
+    ];
+    const [stageTitle, nextXP] = stageNames[stageIdx];
+    const pct = Math.min(100, Math.round((state.owlXP / nextXP) * 100));
+    return `
+      <div class="row" style="margin-bottom:10px;">
+        <div>
+          <div style="font-size:20px;font-weight:900;">🦉 ${t('Buddy Nova', '科学伙伴 · 奇奇')}</div>
+          <div style="font-size:12px;color:var(--teal);font-weight:800;">${stageTitle}</div>
+        </div>
+        <span class="pill">⭐ ${state.coins}</span>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div style="background:#ccfbf1;color:#0f766e;font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;display:inline-block;margin-bottom:8px;">
+          “${t('Hoot! Tap me or feed Energy Berries to evolve!', '咕咕！摸摸我或喂我能量果就能进化哦！')}”
+        </div>
+        <div id="tapOwl" style="cursor:pointer;margin:4px 0 8px;">${owlSVG(138)}</div>
+        <div class="row" style="font-size:12px;font-weight:800;margin-bottom:5px;">
+          <span>${t('Stage', '阶段')} ${stageIdx + 1}/4</span><span>${state.owlXP}/${nextXP} XP</span>
+        </div>
+        <div class="bar-wrap" style="margin-bottom:12px;"><div class="bar-fill" style="width:${pct}%;background:var(--teal);"></div></div>
+        <button id="feedOwlBtn" class="chunky" style="background:var(--emerald);box-shadow:0 4px 0 var(--emerald-deep);">🫐 ${t(`Feed Energy Berry (${state.berries} left)`, `喂食能量果（剩余 ${state.berries} 颗）`)}</button>
+      </div>
+      <div class="card">
+        <div style="font-size:16px;font-weight:900;margin-bottom:10px;">🎒 ${t('Lab Gear Wardrobe', '科学装扮工坊')}</div>
+        <div class="grid2">
+          ${ACCESSORIES.map(a => {
+            const owned = state.ownedAcc.has(a.id);
+            const eq = state.equippedAcc.has(a.id);
+            return `
+              <button data-acc="${a.id}" style="border:1.5px solid ${eq ? 'var(--teal)' : 'var(--border)'};background:${eq ? '#f0fdfa' : 'var(--canvas)'};border-radius:16px;padding:10px;cursor:pointer;text-align:center;">
+                <div style="font-size:26px;">${a.icon}</div>
+                <div style="font-size:12px;font-weight:900;color:var(--ink);margin:3px 0;">${t(a.en, a.zh)}</div>
+                <div style="font-size:11px;font-weight:800;color:${eq ? 'var(--emerald)' : 'var(--amber-deep)'};">${eq ? t('Equipped', '已穿戴') : (owned ? t('Tap to Wear', '点击穿戴') : `⭐ ${a.cost}`)}</div>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderProfile() {
+    const totalStars = Object.values(state.completedMissions).reduce((a, b) => a + b, 0);
+    const domains = [
+      ['physics', t('Physics & Forces', '物质与力学'), '#F59E0B'],
+      ['chemistry', t('Matter & Chem', '变化与化学'), '#0D9488'],
+      ['biology', t('Life & Biology', '生命科学'), '#10B981'],
+      ['earthSpace', t('Earth & Cosmos', '地球与宇宙'), '#4F46E5']
+    ];
+    return `
+      <div style="margin-bottom:12px;">
+        <div style="font-size:20px;font-weight:900;">📊 ${t('Growth Portfolio', '科学成长档案')}</div>
+        <div style="font-size:12px;color:var(--ink2);font-weight:600;">${t('Bilingual Primary Science Mastery (NGSS & China 2022)', '小学 1–6 年级双语科学全科能力图谱')}</div>
+      </div>
+      <div class="card grid3" style="text-align:center;">
+        <div style="background:#fef3c7;padding:10px;border-radius:14px;"><div style="font-size:18px;font-weight:900;">⭐ ${totalStars}</div><div style="font-size:11px;font-weight:700;color:var(--ink2);">${t('Stars', '闯关星数')}</div></div>
+        <div style="background:#ccfbf1;padding:10px;border-radius:14px;"><div style="font-size:18px;font-weight:900;">🧪 ${state.completedLabs.size}/5</div><div style="font-size:11px;font-weight:700;color:var(--ink2);">${t('Labs', '虚拟实验')}</div></div>
+        <div style="background:#ffe4e6;padding:10px;border-radius:14px;"><div style="font-size:18px;font-weight:900;">🔥 ${state.streak}d</div><div style="font-size:11px;font-weight:700;color:var(--ink2);">${t('Streak', '连续探索')}</div></div>
+      </div>
+      <div class="card">
+        <div style="font-size:15px;font-weight:900;margin-bottom:10px;">🧭 ${t('4 Science Domains Mastery', '四大科学领域掌握度')}</div>
+        ${domains.map(([key, name, col]) => {
+          const pct = Math.min(100, (state.domainCorrect[key] || 0) * 14);
+          return `
+            <div style="margin-bottom:9px;">
+              <div class="row" style="font-size:12px;font-weight:800;margin-bottom:4px;"><span>${name}</span><span style="color:${col};">${pct}%</span></div>
+              <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div>
+            </div>`;
+        }).join('')}
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <span style="font-size:14px;font-weight:800;">🌐 ${t('App Language', '界面与题库语言')}</span>
+          <button id="profLangBtn" class="chip active" style="background:var(--teal);">${state.lang === 'zh' ? '简体中文 → English' : 'English → 简体中文'}</button>
+        </div>
+        <div class="row">
+          <span style="font-size:14px;font-weight:800;">🔊 ${t('Sound Effects', '实验音效开关')}</span>
+          <button id="profSoundBtn" class="chip active" style="background:${state.soundOn ? 'var(--emerald)' : '#94a3b8'};">${state.soundOn ? 'ON' : 'OFF'}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function openQuizModal(title, qList, onComplete) {
+    let idx = 0, correctCount = 0, answered = false;
+    const bg = document.getElementById('modalBg');
+    const box = document.getElementById('modalBox');
+    bg.classList.add('open');
+
+    const drawQ = () => {
+      const q = qList[idx];
+      answered = false;
+      box.innerHTML = `
+        <div class="row" style="margin-bottom:10px;">
+          <span class="tag" style="background:#ccfbf1;color:#0f766e;">${title} · ${idx + 1}/${qList.length}</span>
+          <button id="closeModal" class="chip">✕</button>
+        </div>
+        <div style="background:#f0fdfa;border:1.3px solid #99f6e4;border-radius:16px;padding:16px;text-align:center;font-size:38px;margin-bottom:12px;">${q.ico}</div>
+        <div style="font-size:16px;font-weight:900;margin-bottom:12px;line-height:1.4;">${t(q.en, q.zh)}</div>
+        <div id="optList">
+          ${q.opts.map((o, i) => `<button class="opt-btn" data-oi="${i}"><span>${['A','B','C','D'][i]}. ${t(o[0], o[1])}</span></button>`).join('')}
+        </div>
+        <div id="expArea"></div>
+      `;
+      document.getElementById('closeModal').onclick = () => bg.classList.remove('open');
+      box.querySelectorAll('[data-oi]').forEach(btn => {
+        btn.onclick = () => {
+          if (answered) return;
+          answered = true;
+          const pick = Number(btn.dataset.oi);
+          const ok = pick === q.ans;
+          if (ok) {
+            correctCount++;
+            state.domainCorrect[q.d] = (state.domainCorrect[q.d] || 0) + 1;
+            state.coins += 5;
+            Sound.correct();
+          } else {
+            if (state.hearts > 0) state.hearts--;
+            Sound.wrong();
+          }
+          box.querySelectorAll('[data-oi]').forEach(b => {
+            const bi = Number(b.dataset.oi);
+            if (bi === q.ans) b.classList.add('correct');
+            else if (bi === pick) b.classList.add('wrong');
+          });
+          document.getElementById('expArea').innerHTML = `
+            <div style="background:${ok ? '#dcfce7' : '#ffe4e6'};border-radius:14px;padding:10px 12px;font-size:12px;font-weight:700;margin:8px 0 11px;">
+              ${ok ? '✅ ' : '💡 '}${t(q.expEn, q.expZh)}
+            </div>
+            <button id="nextQ" class="chunky" style="background:var(--teal);box-shadow:0 4px 0 var(--teal-deep);">
+              ${idx + 1 < qList.length ? t('Next Question', '下一题') : t('Finish Mission', '领取星星奖励')}
+            </button>`;
+          document.getElementById('nextQ').onclick = () => {
+            if (idx + 1 < qList.length) { idx++; drawQ(); }
+            else {
+              Sound.victory();
+              bg.classList.remove('open');
+              onComplete(correctCount, qList.length);
+              render();
+            }
+          };
+        };
+      });
+    };
+    drawQ();
+  }
+
+  function startCanvasLoop() {
+    if (rafId) cancelAnimationFrame(rafId);
+    const canvas = document.getElementById('simCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    const frame = (ts) => {
+      const sec = ts / 1000;
+      ctx.clearRect(0, 0, W, H);
+
+      if (state.lab === 'circuit') {
+        const mat = MATERIALS.find(m => m.id === state.material);
+        const flowing = state.switchOn && mat.cond > 0;
+        const bright = flowing ? (state.batteries / 2) * mat.cond : 0;
+        ctx.strokeStyle = flowing ? '#F59E0B' : '#64748B';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(44, 34, W - 88, H - 68);
+        if (flowing) {
+          ctx.fillStyle = '#38BDF8';
+          const perim = 2 * ((W - 88) + (H - 68));
+          for (let i = 0; i < 12; i++) {
+            const p = ((i / 12 + sec * (0.25 + bright * 0.45)) % 1) * perim;
+            let x, y, rw = W - 88, rh = H - 68;
+            if (p < rw) { x = 44 + p; y = 34; }
+            else if (p < rw + rh) { x = 44 + rw; y = 34 + (p - rw); }
+            else if (p < 2 * rw + rh) { x = 44 + rw - (p - rw - rh); y = 34 + rh; }
+            else { x = 44; y = 34 + rh - (p - 2 * rw - rh); }
+            ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        if (bright > 0.05) {
+          ctx.fillStyle = `rgba(251,191,36,${0.25 + bright * 0.4})`;
+          ctx.beginPath(); ctx.arc(W / 2, 34, 24 + bright * 22, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = bright > 0.05 ? '#FEF08A' : '#E2E8F0';
+        ctx.strokeStyle = '#B45309'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(W / 2, 34, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = mat.color;
+        ctx.fillRect(W / 2 - 42, H - 45, 84, 22);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(t(mat.en, mat.zh), W / 2, H - 30);
+      } else if (state.lab === 'matter' && state.matterMode === 'states') {
+        const col = state.tempC <= 0 ? '#0EA5E9' : (state.tempC < 100 ? '#0D9488' : '#F43F5E');
+        for (let i = 0; i < 18; i++) {
+          const c = i % 6, r = Math.floor(i / 6);
+          let x, y;
+          if (state.tempC <= 0) {
+            x = W * 0.22 + c * (W * 0.11) + Math.sin(sec * 7 + i) * 1.4;
+            y = H * 0.42 + r * 26 + Math.cos(sec * 6 + i) * 1.4;
+          } else if (state.tempC < 100) {
+            const spd = 1.6 + (state.tempC / 100) * 1.8;
+            x = Math.max(18, Math.min(W - 18, W * 0.14 + c * (W * 0.145) + Math.sin(sec * spd + i) * 16));
+            y = Math.max(40, Math.min(H - 16, H * 0.52 + r * 22 + Math.cos(sec * spd * 1.1 + i) * 9));
+          } else {
+            const spd = 3.2 + (state.tempC - 100) * 0.04;
+            x = 16 + Math.abs(Math.sin(sec * spd * 0.35 + i * 1.37)) * (W - 32);
+            y = 16 + Math.abs(Math.cos(sec * spd * 0.42 + i * 2.13)) * (H - 32);
+          }
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(x, y, state.tempC >= 100 ? 7.5 : 9.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (state.lab === 'matter' && state.matterMode === 'ph') {
+        const phObj = PH_LIQUIDS.find(x => x.id === state.phId);
+        const bx = W / 2 - 58, by = 22, bw = 116, bh = 114;
+        ctx.fillStyle = phObj.color;
+        ctx.globalAlpha = 0.8;
+        ctx.fillRect(bx + 3, by + 32, bw - 6, bh - 35);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        for (let i = 0; i < 8; i++) {
+          const y = by + bh - 8 - ((sec * 36 + i * 19) % 72);
+          const x = bx + 16 + ((i * 23) % 84);
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+        ctx.strokeRect(bx, by, bw, bh);
+      } else if (state.lab === 'lever') {
+        const [lm, ld] = state.leverL, [rm, rd] = state.leverR;
+        const diff = rm * rd - lm * ld;
+        const deg = Math.max(-18, Math.min(18, diff * 1.5));
+        ctx.save();
+        ctx.translate(W / 2, H * 0.65);
+        ctx.rotate(deg * Math.PI / 180);
+        ctx.fillStyle = diff === 0 ? '#10B981' : '#B45309';
+        ctx.fillRect(-135, -5, 270, 10);
+        // Left block
+        const lw = 28 + lm * 4;
+        ctx.fillStyle = '#0D9488';
+        ctx.fillRect(-ld * 24 - lw / 2, -lw - 5, lw, lw);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(lm + 'kg', -ld * 24, -lw / 2);
+        // Right block
+        const rw = 28 + rm * 4;
+        ctx.fillStyle = '#4F46E5';
+        ctx.fillRect(rd * 24 - rw / 2, -rw - 5, rw, rw);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(rm + 'kg', rd * 24, -rw / 2);
+        ctx.restore();
+        // Fulcrum triangle
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath(); ctx.moveTo(W / 2, H * 0.65 + 4); ctx.lineTo(W / 2 - 18, H * 0.65 + 34); ctx.lineTo(W / 2 + 18, H * 0.65 + 34); ctx.closePath(); ctx.fill();
+      } else if (state.lab === 'cosmos' && state.cosmosMode === 'solar') {
+        const cx = W / 2, cy = H / 2, maxR = Math.min(W, H) * 0.45;
+        ctx.fillStyle = '#FBBF24';
+        ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+        PLANETS.forEach((p, idx) => {
+          const r = maxR * p.r;
+          ctx.strokeStyle = p.id === state.planetId ? p.col : 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = p.id === state.planetId ? 1.8 : 0.8;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+          const ang = sec * 0.45 * p.spd + idx * 0.85;
+          const px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
+          if (p.rings) {
+            ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.ellipse(px, py, p.s * 1.8, p.s * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.arc(px, py, p.s, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (state.lab === 'cosmos' && state.cosmosMode === 'moon') {
+        const cx = W / 2, cy = H / 2, r = 52;
+        ctx.fillStyle = '#1E293B';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        const rad = state.moonDeg * Math.PI / 180;
+        const wax = state.moonDeg <= 180;
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, wax ? -Math.PI / 2 : Math.PI / 2, wax ? Math.PI / 2 : Math.PI * 1.5, false);
+        const rx = r * Math.abs(Math.cos(rad));
+        const signX = (state.moonDeg < 90 || state.moonDeg > 270) ? (wax ? 1 : -1) : (wax ? -1 : 1);
+        for (let i = 0; i <= 36; i++) {
+          const th = ((wax ? 90 : 270) + i * 5) * Math.PI / 180;
+          ctx.lineTo(cx + signX * rx * Math.abs(Math.cos(th)), cy + r * Math.sin(th));
+        }
+        ctx.closePath(); ctx.fill();
+      } else if (state.lab === 'optics' && state.opticsMode === 'prism') {
+        const cx = W * 0.44, cy = H * 0.56;
+        const entry = { x: cx - 24, y: cy - 4 };
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(10, entry.y + (state.prismDeg - 35) * 1.4); ctx.lineTo(entry.x, entry.y); ctx.stroke();
+        const cols = ['#EF4444','#F97316','#FACC15','#22C55E','#06B6D4','#3B82F6','#8B5CF6'];
+        const spread = 0.7 + (state.prismDeg / 65) * 0.8;
+        cols.forEach((c, i) => {
+          const dy = (i - 3) * 11 * spread;
+          ctx.strokeStyle = c; ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(entry.x, entry.y);
+          ctx.lineTo(cx + 22, cy + 4 + dy * 0.22);
+          ctx.lineTo(W - 10, cy + 4 + dy + (state.prismDeg - 35) * 0.35);
+          ctx.stroke();
+        });
+        ctx.fillStyle = 'rgba(56,189,248,0.24)'; ctx.strokeStyle = '#7DD3FC'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy - 56); ctx.lineTo(cx + 54, cy + 42); ctx.lineTo(cx - 54, cy + 42); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (state.lab === 'optics' && state.opticsMode === 'rgb') {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'screen';
+        if (state.rgb.r) { ctx.fillStyle = '#FF0000'; ctx.beginPath(); ctx.arc(W / 2, H / 2 - 22, 48, 0, Math.PI * 2); ctx.fill(); }
+        if (state.rgb.g) { ctx.fillStyle = '#00FF00'; ctx.beginPath(); ctx.arc(W / 2 - 26, H / 2 + 18, 48, 0, Math.PI * 2); ctx.fill(); }
+        if (state.rgb.b) { ctx.fillStyle = '#0000FF'; ctx.beginPath(); ctx.arc(W / 2 + 26, H / 2 + 18, 48, 0, Math.PI * 2); ctx.fill(); }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      rafId = requestAnimationFrame(frame);
+    };
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function wireEvents() {
+    const langBtn = document.getElementById('langBtn');
+    if (langBtn) langBtn.onclick = () => { Sound.tap(); state.lang = state.lang === 'zh' ? 'en' : 'zh'; render(); };
+    document.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => { Sound.tap(); state.grade = Number(b.dataset.grade); render(); });
+    document.querySelectorAll('[data-mission]').forEach(b => b.onclick = () => {
+      Sound.tap();
+      const mId = b.dataset.mission;
+      const qs = QUESTIONS.filter(x => x.g === state.grade);
+      openQuizModal(t(`Grade ${state.grade} Mission`, `${state.grade} 年级科学闯关`), qs, (ok, tot) => {
+        const stars = ok === tot ? 3 : (ok > 0 ? 2 : 1);
+        state.completedMissions[mId] = Math.max(state.completedMissions[mId] || 0, stars);
+        state.coins += stars * 10; state.owlXP += stars * 8; if (stars >= 2) state.berries++;
+        showToast(t(`Mission Cleared! +${stars * 10} ⭐`, `闯关大成功！+${stars * 10} 星币 & +1 能量果`));
+      });
+    });
+
+    document.querySelectorAll('[data-lab]').forEach(b => b.onclick = () => { Sound.tap(); state.lab = b.dataset.lab; render(); });
+    const batBtn = document.getElementById('batBtn');
+    if (batBtn) batBtn.onclick = () => { Sound.tap(); state.batteries = state.batteries === 2 ? 1 : 2; render(); };
+    const swBtn = document.getElementById('swBtn');
+    if (swBtn) swBtn.onclick = () => { Sound.tap(); state.switchOn = !state.switchOn; render(); };
+    document.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => { Sound.tap(); state.material = b.dataset.mat; render(); });
+
+    const mStates = document.getElementById('mStates'), mPh = document.getElementById('mPh');
+    if (mStates) mStates.onclick = () => { Sound.tap(); state.matterMode = 'states'; render(); };
+    if (mPh) mPh.onclick = () => { Sound.tap(); state.matterMode = 'ph'; render(); };
+    const ts = document.getElementById('tempSlider');
+    if (ts) ts.oninput = (e) => { state.tempC = Number(e.target.value); render(); };
+    document.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { Sound.bubble(); state.phId = b.dataset.ph; render(); });
+
+    const rmM = document.getElementById('rmMinus'), rmP = document.getElementById('rmPlus');
+    const rdM = document.getElementById('rdMinus'), rdP = document.getElementById('rdPlus');
+    if (rmM) rmM.onclick = () => { if (state.leverR[0] > 1) { state.leverR[0]--; Sound.tap(); render(); } };
+    if (rmP) rmP.onclick = () => { if (state.leverR[0] < 6) { state.leverR[0]++; Sound.tap(); render(); } };
+    if (rdM) rdM.onclick = () => { if (state.leverR[1] > 1) { state.leverR[1]--; Sound.tap(); render(); } };
+    if (rdP) rdP.onclick = () => { if (state.leverR[1] < 5) { state.leverR[1]++; Sound.tap(); render(); } };
+
+    const cS = document.getElementById('cSolar'), cM = document.getElementById('cMoon');
+    if (cS) cS.onclick = () => { Sound.tap(); state.cosmosMode = 'solar'; render(); };
+    if (cM) cM.onclick = () => { Sound.tap(); state.cosmosMode = 'moon'; render(); };
+    document.querySelectorAll('[data-planet]').forEach(b => b.onclick = () => { Sound.tap(); state.planetId = b.dataset.planet; render(); });
+    const ms = document.getElementById('moonSlider');
+    if (ms) ms.oninput = (e) => { state.moonDeg = Number(e.target.value); render(); };
+
+    const oP = document.getElementById('oPrism'), oR = document.getElementById('oRgb');
+    if (oP) oP.onclick = () => { Sound.tap(); state.opticsMode = 'prism'; render(); };
+    if (oR) oR.onclick = () => { Sound.tap(); state.opticsMode = 'rgb'; render(); };
+    const ps = document.getElementById('prismSlider');
+    if (ps) ps.oninput = (e) => { state.prismDeg = Number(e.target.value); render(); };
+    ['r','g','b'].forEach(k => {
+      const btn = document.getElementById('rgb' + k.toUpperCase());
+      if (btn) btn.onclick = () => { Sound.tap(); state.rgb[k] = !state.rgb[k]; render(); };
+    });
+
+    const claim = document.getElementById('claimLab');
+    if (claim) claim.onclick = () => {
+      if (state.lab === 'circuit') {
+        const mat = MATERIALS.find(m => m.id === state.material);
+        if (!(state.switchOn && state.batteries === 2 && mat.cond >= 0.85)) {
+          Sound.wrong(); return showToast(t('Use 2 batteries + ON + Metal conductor!', '请接 2 节电池 + 闭合开关 + 选金属良导体！'));
+        }
+      }
+      if (state.lab === 'matter' && state.matterMode === 'states' && state.tempC < 105) {
+        Sound.wrong(); return showToast(t('Heat past 105°C first!', '先把温度拉升到 105°C 以上！'));
+      }
+      if (state.lab === 'lever' && state.leverL[0]*state.leverL[1] !== state.leverR[0]*state.leverR[1]) {
+        Sound.wrong(); return showToast(t('Balance both torques first!', '先让左右两边力矩相等！'));
+      }
+      state.completedLabs.add(state.lab);
+      state.coins += 25; state.berries++; state.owlXP += 15;
+      Sound.victory();
+      showToast(t('Lab Discovery Logged! +25 ⭐ & +1 🫐', '实验发现已记录！+25 星币 & +1 能量果'));
+      render();
+    };
+
+    const wonderBtn = document.getElementById('tryWonderBtn');
+    if (wonderBtn) wonderBtn.onclick = () => {
+      openQuizModal(t('Daily Wonder', '每日奇观'), [QUESTIONS[6]], (ok) => {
+        if (ok) { state.coins += 20; state.berries++; showToast(t('Wonder Solved! +20 ⭐', '答对今日奇观！+20 星币')); }
+      });
+    };
+    const sprintBtn = document.getElementById('startSprintBtn');
+    if (sprintBtn) sprintBtn.onclick = () => {
+      const sample = [...QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 5);
+      openQuizModal(t('Lightning Sprint', '闪电科学冲刺'), sample, (ok) => {
+        state.sprintBest = Math.max(state.sprintBest, ok);
+        state.coins += ok * 4;
+        showToast(t(`Sprint Score: ${ok}/5! +${ok * 4} ⭐`, `闪电冲刺答对 ${ok}/5 题！+${ok * 4} 星币`));
+      });
+    };
+
+    const tapOwl = document.getElementById('tapOwl');
+    if (tapOwl) tapOwl.onclick = () => { Sound.hoot(); showToast(t('Nova: Hoot hoot! Keep exploring!', '奇奇：咕咕！今天也要保持好奇心哦！')); };
+    const feedBtn = document.getElementById('feedOwlBtn');
+    if (feedBtn) feedBtn.onclick = () => {
+      if (state.berries <= 0) { Sound.wrong(); return showToast(t('Earn berries in Missions or Labs!', '完成科学闯关或虚拟实验即可获赠能量果！')); }
+      state.berries--; state.owlXP += 22; Sound.hoot();
+      showToast(t('Nova loved the berry! +22 XP', '奇奇吃得好开心！伙伴成长 +22 XP')); render();
+    };
+    document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
+      const a = ACCESSORIES.find(x => x.id === b.dataset.acc);
+      if (state.ownedAcc.has(a.id)) {
+        if (state.equippedAcc.has(a.id)) state.equippedAcc.delete(a.id);
+        else state.equippedAcc.add(a.id);
+        Sound.tap(); render();
+      } else if (state.coins >= a.cost) {
+        state.coins -= a.cost; state.ownedAcc.add(a.id); state.equippedAcc.add(a.id);
+        Sound.victory(); showToast(t(`Equipped ${a.en}!`, `已解锁并穿戴「${a.zh}」！`)); render();
+      } else {
+        Sound.wrong(); showToast(t(`Need ${a.cost} ⭐!`, `还需要 ${a.cost} 颗星币哦！`));
+      }
+    });
+
+    const pLang = document.getElementById('profLangBtn');
+    if (pLang) pLang.onclick = () => { Sound.tap(); state.lang = state.lang === 'zh' ? 'en' : 'zh'; render(); };
+    const pSnd = document.getElementById('profSoundBtn');
+    if (pSnd) pSnd.onclick = () => { state.soundOn = !state.soundOn; Sound.tap(); render(); };
+  }
+
+  function render() {
+    renderTabs();
+    const scr = document.getElementById('screen');
+    if (state.tab === 'map') scr.innerHTML = renderMap();
+    else if (state.tab === 'labs') scr.innerHTML = renderLabs();
+    else if (state.tab === 'arena') scr.innerHTML = renderArena();
+    else if (state.tab === 'buddy') scr.innerHTML = renderBuddy();
+    else scr.innerHTML = renderProfile();
+    wireEvents();
+    if (state.tab === 'labs') startCanvasLoop();
+    else if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
